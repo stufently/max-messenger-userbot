@@ -2,6 +2,17 @@
 
 Значимые изменения кода и поведения. Статус работ — в [TASKS.md](TASKS.md).
 
+## 2026-12-01 — обновления базовых образов и зависимостей
+
+- Обновлён digest базового образа `python:3.14-slim`. Интерпретатор в образе
+  остался на Python 3.14.10. [#18](https://github.com/stufently/max-messenger-userbot/pull/18)
+- Сборочный образ для Windows обновлён до нового `debian:trixie-slim`.
+  Дата снимка Debian сверена с обоими источниками в образе.
+  [#19](https://github.com/stufently/max-messenger-userbot/pull/19)
+- Обновлены закреплённые версии зависимостей. Для Pydantic 2.14.4 выставлена
+  требуемая им версия `pydantic-core` 2.50.5.
+  [#20](https://github.com/stufently/max-messenger-userbot/pull/20)
+
 ## 2026-11-06 — транспорт на `maxapi-python` 2.5.0
 
 ### Изменено
