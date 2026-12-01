@@ -121,14 +121,14 @@ httpcore==1.0.9
 idna==3.20
 markdown-it-py==4.3.0
 mdurl==0.1.2
-# Транзитивная от fastapi 0.162 (`opentelemetry-api>=1.44.0`).
+# Транзитивная от fastapi (`opentelemetry-api>=1.44.0`).
 opentelemetry-api==1.45.2
 packaging==26.4
 pycparser==3.12
 # Закреплена ровно на версии, которую требует `pydantic`
-# (`pydantic-core==2.50.1`), и набор с другой версией не ставится вовсе.
+# (`pydantic-core==2.50.5`), и набор с другой версией не ставится вовсе.
 # Двигается только вместе с `pydantic` выше.
-pydantic-core==2.50.1
+pydantic-core==2.50.5
 Pygments==2.21.0
 python-dotenv==1.2.4
 shellingham==1.5.4
