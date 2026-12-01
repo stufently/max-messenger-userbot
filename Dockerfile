@@ -7,7 +7,7 @@
 # digest, а тег нужен Dependabot — без него тот угадывал тег по digest и
 # предлагал образы чужих тегов (Python 3.15 вместо 3.14-slim). Минор из тега
 # сверяет job `versions` в ci.yml.
-FROM python:3.14-slim@sha256:cd89c30eda26ee911a4611b18680086e0ea42e6f5f8cbe653d07fa7958c9cec8
+FROM python:3.14-slim@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 # Python 3.14.10 на момент закрепления.
 
 ENV PYTHONUNBUFFERED=1 \
