@@ -492,7 +492,7 @@ docker compose exec userbot maxub tokens revoke --id 3
 в Telegram плагины дописывались поверх готовой платформы и потому остались
 полусломанными.
 
-Подробнее — в [docs/stack.md](docs/stack.md) и [CLAUDE.md](CLAUDE.md).
+Подробнее — в [docs/stack.md](docs/stack.md) и [AGENTS.md](AGENTS.md).
 
 ## Требования
 
