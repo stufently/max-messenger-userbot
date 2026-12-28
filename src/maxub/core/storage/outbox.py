@@ -90,13 +90,30 @@ class OutboxMixin(Database):
                         ),
                         True,
                     )
-                existing = await self.get_outbox_by_key(key)
+                existing = await self._latest_by_key(idempotency_key)
                 if existing is None:
                     continue
                 if (now - existing.created_at).total_seconds() <= dedup_window_seconds:
                     return existing, False
                 key = f"{idempotency_key}:{attempt + 1}:{int(now.timestamp())}"
         raise RuntimeError("не удалось поставить сообщение в очередь: коллизия ключей")
+
+    async def _latest_by_key(self, idempotency_key: str) -> OutboxItem | None:
+        """Последняя запись с этим ключом, исходным или уточнённым.
+
+        Окно отсчитывается от последней отправки: сравнение с самой первой
+        записью пропускало повтор уже второго такого же сообщения.
+        """
+        # «;» — следующий за «:» символ: диапазон берёт ровно ключи «исходный:…»
+        # и идёт по уникальному индексу.
+        async with self.db.execute(
+            "SELECT * FROM outbox WHERE idempotency_key = ?"
+            " OR (idempotency_key > ? AND idempotency_key < ?)"
+            " ORDER BY id DESC LIMIT 1",
+            (idempotency_key, f"{idempotency_key}:", f"{idempotency_key};"),
+        ) as cursor:
+            row = await cursor.fetchone()
+        return outbox_row(row) if row else None
 
     async def get_outbox_by_key(self, idempotency_key: str) -> OutboxItem | None:
         async with self.db.execute(

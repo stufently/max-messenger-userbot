@@ -800,3 +800,8 @@ async def test_dead_transport_is_not_handed_to_the_sender(settings: Settings) ->
         assert stored.attempts == 1
     finally:
         await restarted.stop()
+
+
+def test_backoff_delay_survives_long_outage() -> None:
+    """После 1024 неудач подряд пауза остаётся предельной, а не роняет надзор."""
+    assert 30 <= real_backoff_delay(attempt=5000, base=1.0, maximum=60.0).total_seconds() <= 60

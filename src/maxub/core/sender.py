@@ -317,5 +317,7 @@ def backoff_delay(attempt: int, base: float, maximum: float) -> timedelta:
     Разброс нужен, чтобы после общего сбоя все аккаунты не пошли на сервер
     одновременно.
     """
-    raw = min(base * (2 ** max(0, attempt - 1)), maximum)
+    # Показатель ограничен: число попыток подключения не ограничено, и на 1025-й
+    # степень двойки не влезает во float — надзор падал бы с OverflowError.
+    raw = min(base * 2 ** min(max(0, attempt - 1), 64), maximum)
     return timedelta(seconds=raw * random.uniform(0.5, 1.0))

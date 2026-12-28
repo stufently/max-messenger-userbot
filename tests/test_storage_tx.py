@@ -180,6 +180,28 @@ async def test_nested_writes_do_not_deadlock(storage: Storage) -> None:
     await asyncio.wait_for(storage.record_event(_event(account_id, "ключ-после")), TIMEOUT)
 
 
+async def test_repeat_is_dropped_after_second_send(storage: Storage) -> None:
+    """Повтор второго такого же сообщения отбрасывается, а не уходит третьим."""
+    account_id = await _account(storage)
+    first, _ = await storage.enqueue(account_id, "chat", "текст", "ключ", 60.0)
+    async with storage.write() as db:
+        await db.execute(
+            "UPDATE outbox SET created_at = '2026-01-01T00:00:00+00:00' WHERE id = ?", (first.id,)
+        )
+    second, created = await storage.enqueue(account_id, "chat", "текст", "ключ", 60.0)
+    assert created
+
+    # Ключ второй записи содержит секунду постановки: без паузы повтор попал бы
+    # в тот же ключ и отбросился бы случайно, поэтому секунда сдвигается в базе.
+    async with storage.write() as db:
+        await db.execute(
+            "UPDATE outbox SET idempotency_key = 'ключ:1:1' WHERE id = ?", (second.id,)
+        )
+    third, created_again = await storage.enqueue(account_id, "chat", "текст", "ключ", 60.0)
+    assert not created_again
+    assert third.id == second.id
+
+
 async def test_nested_write_joins_outer_transaction(storage: Storage) -> None:
     """Вложенный блок записи — часть внешнего, а не самостоятельная операция.
 
