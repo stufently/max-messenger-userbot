@@ -276,6 +276,15 @@ def test_handoff_code_is_single_use(client: TestClient) -> None:
     assert client.get("/web/api/state").status_code == 401
 
 
+def test_head_does_not_burn_handoff_code(client: TestClient) -> None:
+    """FastAPI с 0.170 отвечает на HEAD обработчиком GET — код обязан уцелеть."""
+    code = issue_code(client)
+    probe = client.head("/web/enter", params={"code": code}, follow_redirects=False)
+    assert probe.status_code == 405
+    assert client.app.state.web_sessions == {}  # type: ignore[attr-defined]
+    assert SESSION_COOKIE in enter(client, code).headers.get("set-cookie", "")
+
+
 def test_expired_handoff_code_is_rejected(client: TestClient) -> None:
     code = issue_code(client)
     codes: HandoffCodes = client.app.state.web_handoffs  # type: ignore[attr-defined]
