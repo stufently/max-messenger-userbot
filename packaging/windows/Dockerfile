@@ -24,7 +24,7 @@
 # Тег в той же строке, что digest: сборка всё равно идёт строго по digest, а тег
 # нужен Dependabot — без него тот угадывал тег и предлагал `debian:trixie` без
 # slim. Форму `debian:<тег>@sha256:<digest>` требует проверка в ci.yml.
-FROM debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 # Версия Python зафиксирована. Сумма — SHA-256, опубликованная python.org на
 # странице релиза, и проверенная на скачанном файле; при смене версии её нужно
