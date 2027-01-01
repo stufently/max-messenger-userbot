@@ -37,7 +37,7 @@ import secrets
 from collections import OrderedDict
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import RedirectResponse
 
 from maxub.api.routes.web_session import SECURITY_HEADERS, issue_session
@@ -153,7 +153,16 @@ async def enter(
     готового `Response` то, что выставила зависимость `secure_headers`, не
     доходит; для `no-store` это принципиально, кэшировать перенаправление с
     `Set-Cookie` нельзя.
+
+    `HEAD` отвергается явно: FastAPI начиная с 0.170 сам направляет его в
+    обработчик `GET`, и запрос, которым лишь проверяют адрес, погасил бы код.
     """
+    if request.method == "HEAD":
+        raise HTTPException(
+            status_code=status.HTTP_405_METHOD_NOT_ALLOWED,
+            detail="код входа меняется только запросом GET",
+            headers={**SECURITY_HEADERS, "Allow": "GET"},
+        )
     response = RedirectResponse(
         url=PAGE_PATH, status_code=status.HTTP_303_SEE_OTHER, headers=dict(SECURITY_HEADERS)
     )
