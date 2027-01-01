@@ -2,6 +2,24 @@
 
 Значимые изменения кода и поведения. Статус работ — в [TASKS.md](TASKS.md).
 
+## 2027-01-01 — Python 3.15 и обновления зависимостей
+
+- Рабочий образ, сборка колеса и основные проверки CI переведены на Python
+  3.15.3. Матрица тестов расширена до 3.11–3.15.
+  [#21](https://github.com/stufently/max-messenger-userbot/pull/21)
+- Windows-exe остаётся на Python 3.14.7: Wine 10.0 из Debian trixie не знает
+  формат `%OB`, который Python 3.15 использует при импорте `calendar`, и pip под
+  ним не запускается. Исправление есть в Wine 11.19. Минор exe задаёт
+  `EXE_PYTHON` в `ci.yml`, и проверка версий сверяет его отдельно.
+- Сборочный образ для Windows обновлён до нового `debian:trixie-slim` вместе с
+  датой снимка Debian. [#22](https://github.com/stufently/max-messenger-userbot/pull/22)
+- Обновлены закреплённые версии зависимостей, среди них `cryptography` 51.0.1,
+  `fastapi` 0.170.2 и `maxapi-python` 2.5.1.
+  [#23](https://github.com/stufently/max-messenger-userbot/pull/23)
+- `HEAD /web/enter` отвечает 405 и не гасит одноразовый код входа: FastAPI с
+  0.170 направляет `HEAD` в обработчик `GET`.
+  [#24](https://github.com/stufently/max-messenger-userbot/pull/24)
+
 ## 2026-12-28 — переподключение и повтор сообщений
 
 ### Исправлено
