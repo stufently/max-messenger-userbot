@@ -43,7 +43,11 @@ concurrency:
 env:
   # Версия, на которой собирается рабочий образ, — она же основная для проверок,
   # которые не размножаются по матрице.
-  PRIMARY_PYTHON: "3.14"
+  PRIMARY_PYTHON: "3.15"
+  # Минор интерпретатора внутри Windows-exe. Отдельное число, потому что exe
+  # собирается и под Wine, а Wine из Debian trixie с CPython 3.15 не работает:
+  # причина и условие, когда их снова свести, — в packaging/windows/Dockerfile.
+  EXE_PYTHON: "3.14"
 
 jobs:
   static:
@@ -89,11 +93,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.11 — нижняя граница из `requires-python`, 3.14 — версия рабочего
-        # образа и релизного exe. Между ними 3.12 и 3.13: они больше нигде не
+        # 3.11 — нижняя граница из `requires-python`, 3.15 — версия рабочего
+        # образа, 3.14 — релизного exe. 3.12 и 3.13 между ними больше нигде не
         # закреплены, но объявленный контракт `>=3.11` обещает работу и на них,
         # а необещанного здесь нет — версии ниже 3.11 не проверяются вовсе.
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -435,12 +439,13 @@ jobs:
         # Где сверяется точная версия, а где только минор — не единообразно, и
         # это осознанно. Сборка exe под Wine и на раннере обязана идти одним
         # интерпретатором, там сравнивается патч. У образа Docker патч выбирает
-        # тег (`3.14-slim` — это движущийся 3.14.x), и требовать там совпадения
+        # тег (`3.15-slim` — это движущийся 3.15.x), и требовать там совпадения
         # значило бы завести проверку, которую придётся отключить при первом же
         # обновлении образа.
         #
-        # `PRIMARY_PYTHON` берётся из env всего workflow — того же значения, что
-        # получают шаги `setup-python` выше.
+        # `PRIMARY_PYTHON` и `EXE_PYTHON` берутся из env всего workflow:
+        # первое значение получают и шаги `setup-python` выше, второе — минор
+        # exe, который может отличаться от основного, но только явно.
         run: |
           set -euo pipefail
           fail=0
@@ -470,15 +475,15 @@ jobs:
           require "python-version (windows-build.yml)" "$runner_version"
           require "матрица тестов (ci.yml)" "$matrix"
 
-          echo "основная версия: $PRIMARY_PYTHON"
+          echo "основная версия: $PRIMARY_PYTHON, exe: $EXE_PYTHON"
           echo "образ: $image_minor, exe: $exe_version (каталог Python$exe_dir," \
                "раннер $runner_version), release.yml: ${release_versions[*]-нет}"
           echo "матрица: $matrix"
 
           [ "$image_minor" = "$PRIMARY_PYTHON" ] \
               || bad "базовый образ: $image_minor, ожидалось $PRIMARY_PYTHON"
-          [ "${exe_version%.*}" = "$PRIMARY_PYTHON" ] \
-              || bad "интерпретатор exe: $exe_version, ожидался $PRIMARY_PYTHON.x"
+          [ "${exe_version%.*}" = "$EXE_PYTHON" ] \
+              || bad "интерпретатор exe: $exe_version, ожидался $EXE_PYTHON.x"
           # Патч, а не минор: windows-build.yml обещает, что exe с раннера и exe,
           # собранный локально под Wine, — одна и та же сборка Python.
           [ "$runner_version" = "$exe_version" ] \
@@ -500,11 +505,13 @@ jobs:
                   || bad "release.yml: $version, ожидалось $PRIMARY_PYTHON"
           done
 
-          # Матрица не сравнивается с основной версией — она нарочно шире, — но
-          # основная версия обязана в ней быть: иначе то, на чём собираются
-          # артефакты, тестами не покрыто.
-          printf '%s' "$matrix" | grep -Fq "\"$PRIMARY_PYTHON\"" \
-              || bad "в матрице тестов нет основной версии $PRIMARY_PYTHON"
+          # Матрица не сравнивается с этими версиями — она нарочно шире, — но обе
+          # обязаны в ней быть: иначе то, на чём собираются артефакты, тестами не
+          # покрыто.
+          for version in "$PRIMARY_PYTHON" "$EXE_PYTHON"; do
+              printf '%s' "$matrix" | grep -Fq "\"$version\"" \
+                  || bad "в матрице тестов нет версии $version"
+          done
 
           if [ "$fail" -eq 0 ]; then
               echo "версии согласованы"
